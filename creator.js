@@ -112,5 +112,61 @@ document.getElementById('spotifyInput').addEventListener('input', function(e) {
     }
 });
 
-/* --- REMAINING LOGIC (SHARE & HEARTS) --- */
-// ... (Keep your existing Share Button and Heart Factory logic as it was)
+/* --- SHARE BUTTON LOGIC --- */
+document.getElementById('copyBtn').addEventListener('click', function() {
+    const linkInput = document.getElementById('finalLink');
+    linkInput.select();
+    document.execCommand('copy');
+    this.innerText = '✅ Copied!';
+    setTimeout(() => { this.innerText = 'Copy Link'; }, 2000);
+});
+
+document.getElementById('whatsappBtn').addEventListener('click', function() {
+    const link = document.getElementById('finalLink').value;
+    const message = encodeURIComponent('💖 I made a special Valentine card for you! Open it here: ' + link);
+    window.open(`https://wa.me/?text=${message}`, '_blank');
+});
+
+/* --- LIVE PREVIEW LOGIC --- */
+document.getElementById('imageInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            document.getElementById('previewImage').src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+document.getElementById('messageInput').addEventListener('input', function(e) {
+    const text = e.target.value;
+    const counter = document.getElementById('charCounter');
+    counter.textContent = `${text.length} / 600 characters`;
+    document.getElementById('previewText').innerText = text || 'Enter your message...';
+});
+
+document.getElementById('fontSelect').addEventListener('change', function(e) {
+    document.getElementById('previewText').style.fontFamily = e.target.value;
+});
+
+/* --- HEART ANIMATION FACTORY --- */
+function createPreviewHeart() {
+    const container = document.getElementById('previewHeartContainer');
+    if (!container) return;
+    
+    const heart = document.createElement('div');
+    heart.classList.add('heart');
+    heart.style.left = Math.random() * 100 + '%';
+    const colors = ['#ff4d6d', '#ff758f', '#c9184a', '#ffb3c1'];
+    heart.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    
+    const duration = 4 + Math.random() * 3;
+    heart.style.animation = `heartFloat ${duration}s linear forwards`;
+    
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), duration * 1000);
+}
+
+// Start heart animation
+setInterval(createPreviewHeart, 400);
