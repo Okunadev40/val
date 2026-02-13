@@ -27,7 +27,7 @@ document.getElementById('generateBtn').addEventListener('click', function() {
     const handler = PaystackPop.setup({
         key: 'pk_live_14a713ce8496cf27a197cc7ba6a1ab29fadf342c', 
         email: userEmail,
-        amount: 150000, 
+        amount: 50000, 
         currency: "NGN",
         callback: function(response) {
             processCardGeneration(response.reference);
