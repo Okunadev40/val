@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Message For You 💖</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Montserrat:wght@400;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-pink: #cc4f66;
+            --white: #ffffff;
+        }
+
+        body {
+            margin: 0; padding: 0; min-height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(-45deg, #fce4ec, #e6dcdd, #f8bbd0, #f3e5f5);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- REVEAL ENVELOPE --- */
+        #reveal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary-pink); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: transform 0.8s ease-in-out;
+        }
+        #reveal-overlay.opened { transform: translateY(-100%); }
+        .envelope-icon { font-size: 5rem; animation: heartbeat 1.5s infinite; }
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .reveal-text { color: white; margin-top: 20px; font-weight: bold; letter-spacing: 2px; }
+
+        /* --- CARD WRAPPER --- */
+        .card-container {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            width: 100%; max-width: 400px;
+            z-index: 10; padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #polaroid {
+            background: white; padding: 15px 15px 30px 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 280px;
+            border: 1px solid #ddd; display: flex; flex-direction: column;
+            transform: rotate(-1deg);
+        }
+
+        #mainImage { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 2px; }
+        #messageDisplay { margin-top: 15px; color: #333; text-align: center; line-height: 1.4; min-height: 40px; word-wrap: break-word; }
+
+        /* --- SPOTIFY --- */
+        .spotify-container { width: 100%; max-width: 310px; margin-top: 20px; border-radius: 12px; overflow: hidden; height: 80px; background: #000; }
+
+        /* --- BUTTONS --- */
+        .actions { 
+            margin-top: 20px; 
+            display: flex; 
+            gap: 10px; 
+            width: 100%; 
+            justify-content: center;
+            z-index: 50;
+        }
+        .btn { 
+            padding: 12px 15px; border-radius: 50px; border: none; 
+            cursor: pointer; font-weight: bold; font-family: inherit; 
+            transition: 0.3s; text-decoration: none; font-size: 0.8rem;
+            flex: 1; text-align: center; max-width: 150px;
+        }
+        .btn-download { background: var(--primary-pink); color: white; }
+        .btn-create { background: white; color: var(--primary-pink); border: 1px solid var(--primary-pink); }
+        .btn:active { transform: scale(0.95); }
+
+        /* --- HEARTS --- */
+        .heart { 
+            position: absolute; 
+            width: 15px; 
+            height: 15px; 
+            transform: rotate(-45deg); 
+            opacity: 0; 
+            z-index: -1; 
+        }
+        .heart::before, .heart::after { 
+            content: ""; 
+            position: absolute; 
+            width: 15px; 
+            height: 15px; 
+            background-color: inherit; 
+            border-radius: 50%; 
+        }
+        .heart::before { top: -8px; left: 0; } 
+        .heart::after { left: 8px; top: 0; }
+
+        @keyframes floatUp { 
+            0% { transform: translateY(110vh) rotate(-45deg) scale(0.5); opacity: 1; } 
+            100% { transform: translateY(-20vh) rotate(-45deg) scale(1.2); opacity: 0; } 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="reveal-overlay" onclick="revealCard()">
+        <div class="envelope-icon">✉️</div>
+        <div class="reveal-text">TAP TO OPEN</div>
+    </div>
+
+    <div id="heart-bg-container" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
+
+    <div class="card-container">
+        <div id="polaroid">
+            <img id="mainImage" src="" alt="Photo" crossorigin="anonymous">
+            <div id="messageDisplay"></div>
+        </div>
+
+        <div class="spotify-container" id="spotifyWrapper" style="display: none;"></div>
+
+        <div class="actions" id="buttonArea">
+            <button class="btn btn-download" onclick="downloadCard()">📸 Save Image</button>
+            <a href="index.html" class="btn btn-create">💝 Create One</a>
+        </div>
+    </div>
+
+    <script>
+        function revealCard() {
+            document.getElementById('reveal-overlay').classList.add('opened');
+            setInterval(createHeart, 300);
+            setTimeout(() => { document.getElementById('reveal-overlay').style.display = 'none'; }, 800);
+        }
+
+        function initCard() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const data = urlParams.get('data');
+            if (!data) return;
+
+            try {
+                // Fixed UTF-8 Base64 Decoding for emojis and special characters
+                const decodedData = JSON.parse(decodeURIComponent(escape(atob(data))));
+                document.getElementById('mainImage').src = decodedData.img;
+                
+                const msgEl = document.getElementById('messageDisplay');
+                msgEl.innerText = decodedData.msg;
+                msgEl.style.fontFamily = decodedData.fnt;
+
+                const len = decodedData.msg.length;
+                if (len > 400) msgEl.style.fontSize = "0.7rem";
+                else if (len > 200) msgEl.style.fontSize = "0.9rem";
+                else msgEl.style.fontSize = "1.1rem";
+
+                if (decodedData.spot) {
+                    const sw = document.getElementById('spotifyWrapper');
+                    sw.style.display = 'block';
+                    // Fixed Spotify track ID injection
+                    sw.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${decodedData.spot}" width="100%" height="80" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
+                }
+            } catch (e) { console.error("Decoding error:", e); }
+        }
+
+        function downloadCard() {
+            const el = document.getElementById('polaroid');
+            html2canvas(el, { useCORS: true, scale: 3 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'valentine_card.png';
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+
+        function createHeart() {
+            const container = document.getElementById('heart-bg-container');
+            if (!container) return;
+            
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.style.left = Math.random() * 100 + "vw";
+            const colors = ['#ff4d6d', '#ff758f', '#c9184a', '#ffb3c1'];
+            heart.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            const dur = 4 + Math.random() * 3;
+            heart.style.animation = `floatUp ${dur}s linear forwards`;
+            
+            container.appendChild(heart);
+            setTimeout(() => heart.remove(), dur * 1000);
+        }
+
+        window.onload = initCard;
+    </script>
+</body>
+</html>
