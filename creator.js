@@ -5,7 +5,49 @@ function getSpotifyId(url) {
     return match ? match[1] : null;
 }
 
-/* --- MAIN GENERATE LOGIC (WITH PAYSTACK) --- */
+/* --- LIVE PREVIEW LOGIC --- */
+
+// Update Text & Character Count
+document.getElementById('messageInput').addEventListener('input', function(e) {
+    const text = e.target.value;
+    document.getElementById('previewText').innerText = text || "Enter your message...";
+    document.getElementById('charCounter').innerText = `${text.length} / 600 characters`;
+});
+
+// Update Font Style
+document.getElementById('fontSelect').addEventListener('change', function(e) {
+    document.getElementById('previewText').style.fontFamily = e.target.value;
+});
+
+// Update Image Preview (Local browser preview)
+document.getElementById('imageInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            document.getElementById('previewImage').src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Heart Animation Factory for Preview Section
+function createHeart() {
+    const container = document.getElementById('previewHeartContainer');
+    if(!container) return;
+    const heart = document.createElement('div');
+    heart.classList.add('heart');
+    heart.style.left = Math.random() * 100 + '%';
+    // Randomize colors between pinks/reds
+    const colors = ['#cc4f66', '#ffb6c1', '#ff758f'];
+    heart.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    heart.style.animation = `heartFloat ${3 + Math.random() * 2}s linear forwards`;
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), 5000);
+}
+setInterval(createHeart, 800);
+
+/* --- MAIN GENERATE LOGIC (PAYSTACK + CLOUDINARY) --- */
 document.getElementById('generateBtn').addEventListener('click', function() {
     const fileInput = document.getElementById('imageInput');
     const message = document.getElementById('messageInput').value;
@@ -27,7 +69,7 @@ document.getElementById('generateBtn').addEventListener('click', function() {
     const handler = PaystackPop.setup({
         key: 'pk_live_14a713ce8496cf27a197cc7ba6a1ab29fadf342c', 
         email: userEmail,
-        amount: 50000, 
+        amount: 50000, // 500 Naira
         currency: "NGN",
         callback: function(response) {
             processCardGeneration(response.reference);
@@ -47,7 +89,7 @@ async function processCardGeneration(paystackRef) {
     const font = document.getElementById('fontSelect').value;
     const spotifyUrl = document.getElementById('spotifyInput').value;
 
-    overlay.style.display = 'flex';
+    overlay.style.display = 'flex'; // Show loading spinner
     btn.innerText = "🚀 Finalizing...";
     btn.disabled = true;
 
@@ -87,21 +129,20 @@ async function processCardGeneration(paystackRef) {
 
     } catch (error) {
        console.error("Error:", error);
-       alert(`Upload failed. Ref: ${paystackRef}. Contact support for manual help!`);
+       alert(`Upload failed. Ref: ${paystackRef}. Contact support!`);
     } finally {
        overlay.style.display = 'none';
        btn.innerText = "Card Generated! ❤️";
     }
 }
 
-/* --- LIVE PREVIEW LOGIC (FIXED SPOTIFY URL) --- */
+/* --- SPOTIFY LIVE PREVIEW --- */
 document.getElementById('spotifyInput').addEventListener('input', function(e) {
     const spotifyId = getSpotifyId(e.target.value);
     const previewContainer = document.getElementById('spotifyPreviewContainer');
     
     if (spotifyId) {
         previewContainer.style.display = 'block';
-        // Corrected Spotify Embed Link
         previewContainer.innerHTML = `
             <iframe src="https://open.spotify.com/embed/track/${spotifyId}" 
                 width="100%" height="80" frameborder="0" 
@@ -111,38 +152,29 @@ document.getElementById('spotifyInput').addEventListener('input', function(e) {
     }
 });
 
-/* --- SHARE & COPY LOGIC (FIXED FOR VERCEL/HTTPS) --- */
+/* --- SHARE & COPY LOGIC --- */
 document.getElementById('copyBtn').addEventListener('click', function() {
     const linkInput = document.getElementById('finalLink');
-    
     navigator.clipboard.writeText(linkInput.value).then(() => {
         const originalText = this.innerText;
         this.innerText = "✅ Copied!";
         setTimeout(() => this.innerText = originalText, 2000);
-    }).catch(err => {
-        // Fallback for older browsers
-        linkInput.select();
-        document.execCommand('copy');
-        alert("Link copied!");
     });
 });
 
-document.getElementById('shareBtn').addEventListener('click', async function() {
+// Changed from whatsappBtn to match HTML button ID
+document.getElementById('whatsappBtn').addEventListener('click', async function() {
     const finalUrl = document.getElementById('finalLink').value;
-
     if (navigator.share) {
         try {
             await navigator.share({
-                title: 'Check out my Valentine Card!',
-                text: 'I made a special card for you!',
+                title: 'My Valentine E-Card',
                 url: finalUrl
             });
-        } catch (err) {
-            console.log("Share cancelled or failed", err);
-        }
+        } catch (err) { console.log("Share error"); }
     } else {
-        // Fallback: Copy to clipboard if Share API is missing
-        navigator.clipboard.writeText(finalUrl);
-        alert("Share menu not supported on this device. Link has been copied to your clipboard!");
+        // Fallback to WhatsApp direct link if browser share fails
+        const waUrl = `https://wa.me/?text=${encodeURIComponent("Check out my Valentine card: " + finalUrl)}`;
+        window.open(waUrl, '_blank');
     }
 });
