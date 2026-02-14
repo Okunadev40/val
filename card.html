@@ -119,89 +119,77 @@
     </div>
 
     <script>
-        function revealCard() {
-            document.getElementById('reveal-overlay').classList.add('opened');
-            setInterval(createHeart, 300);
-            setTimeout(() => { document.getElementById('reveal-overlay').style.display = 'none'; }, 800);
-        }
+      function revealCard() {
+    document.getElementById('reveal-overlay').classList.add('opened');
+    setInterval(createHeart, 300);
+    setTimeout(() => { document.getElementById('reveal-overlay').style.display = 'none'; }, 800);
+}
 
-       function initCard() {
+function initCard() {
     const urlParams = new URLSearchParams(window.location.search);
     const data = urlParams.get('data');
     
     if (!data) return;
 
     try {
-        let decodedString;
-        try {
-            // Primary method: Standard UTF-8 decoding
-            decodedString = decodeURIComponent(escape(atob(data)));
-        } catch (e) {
-            // Fallback: Direct Base64 to UTF-8 (handles modern browser encoding)
-            decodedString = decodeURIComponent(atob(data).split('').map(function(c) {
-                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-            }).join(''));
-        }
-
+        // Decode Base64 to Binary string
+        const binString = atob(data);
+        // Convert Binary string to UTF-8 (Emoji safe)
+        const bytes = Uint8Array.from(binString, (m) => m.charCodeAt(0));
+        const decodedString = new TextDecoder().decode(bytes);
         const decodedData = JSON.parse(decodedString);
         
         // 1. Set Image
         const imgEl = document.getElementById('mainImage');
-        imgEl.crossOrigin = "anonymous";
-        imgEl.src = decodedData.img;
+        if (decodedData.img) {
+            imgEl.crossOrigin = "anonymous";
+            imgEl.src = decodedData.img;
+        }
         
         // 2. Set Message & Font
         const msgEl = document.getElementById('messageDisplay');
-        msgEl.innerText = decodedData.msg;
-        msgEl.style.fontFamily = decodedData.fnt;
-
-        // Dynamic Font Sizing
-        const len = decodedData.msg.length;
-        if (len > 400) msgEl.style.fontSize = "0.75rem";
-        else if (len > 200) msgEl.style.fontSize = "0.9rem";
-        else msgEl.style.fontSize = "1.1rem";
+        msgEl.innerText = decodedData.msg || "";
+        msgEl.style.fontFamily = decodedData.fnt || "inherit";
 
         // 3. Set Spotify
         if (decodedData.spot) {
             const sw = document.getElementById('spotifyWrapper');
             sw.style.display = 'block';
-            sw.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${decodedData.spot}" width="100%" height="80" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
+            sw.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${decodedData.spot}" 
+                            width="100%" height="80" frameborder="0" 
+                            allowtransparency="true" allow="encrypted-media"></iframe>`;
         }
     } catch (err) {
-        console.error("Final Decode Error:", err);
-        document.getElementById('messageDisplay').innerText = "Oops! This card link is formatted incorrectly. Please try generating it again. ❤️";
+        console.error("Decode Error:", err);
+        document.getElementById('messageDisplay').innerText = "Oops! Please try generating a new link. ❤️";
     }
 }
 
-        function downloadCard() {
-            const el = document.getElementById('polaroid');
-            html2canvas(el, { 
-                useCORS: true, 
-                scale: 3,
-                backgroundColor: null 
-            }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = 'valentine_card.png';
-                link.href = canvas.toDataURL("image/png");
-                link.click();
-            });
-        }
+function downloadCard() {
+    const el = document.getElementById('polaroid');
+    html2canvas(el, { useCORS: true, scale: 3 }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'valentine_card.png';
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+    });
+}
 
-        function createHeart() {
-            const container = document.getElementById('heart-bg-container');
-            if (!container) return;
-            const heart = document.createElement('div');
-            heart.classList.add('heart');
-            heart.style.left = Math.random() * 100 + "vw";
-            const colors = ['#ff4d6d', '#ff758f', '#c9184a', '#ffb3c1'];
-            heart.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-            const dur = 4 + Math.random() * 3;
-            heart.style.animation = `floatUp ${dur}s linear forwards`;
-            container.appendChild(heart);
-            setTimeout(() => heart.remove(), dur * 1000);
-        }
+function createHeart() {
+    const container = document.getElementById('heart-bg-container');
+    if (!container) return;
+    const heart = document.createElement('div');
+    heart.classList.add('heart');
+    heart.style.left = Math.random() * 100 + "vw";
+    const colors = ['#ff4d6d', '#ff758f', '#c9184a', '#ffb3c1'];
+    heart.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    const dur = 4 + Math.random() * 3;
+    heart.style.animation = `floatUp ${dur}s linear forwards`;
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), dur * 1000);
+}
 
-        window.onload = initCard;
+window.onload = initCard;
     </script>
 </body>
 </html>
