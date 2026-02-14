@@ -76,7 +76,6 @@ async function processCardGeneration(paystackRef) {
         const jsonString = JSON.stringify(cardData);
         const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
 
-        // Robust URL construction for GitHub Pages
         const currentPath = window.location.pathname;
         const directory = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
         const baseUrl = window.location.origin + directory + 'card.html';
@@ -95,14 +94,14 @@ async function processCardGeneration(paystackRef) {
     }
 }
 
-/* --- LIVE PREVIEW LOGIC --- */
+/* --- LIVE PREVIEW LOGIC (FIXED SPOTIFY URL) --- */
 document.getElementById('spotifyInput').addEventListener('input', function(e) {
     const spotifyId = getSpotifyId(e.target.value);
     const previewContainer = document.getElementById('spotifyPreviewContainer');
     
     if (spotifyId) {
         previewContainer.style.display = 'block';
-        // Corrected Template Literal
+        // Corrected Spotify Embed Link
         previewContainer.innerHTML = `
             <iframe src="https://open.spotify.com/embed/track/${spotifyId}" 
                 width="100%" height="80" frameborder="0" 
@@ -112,5 +111,38 @@ document.getElementById('spotifyInput').addEventListener('input', function(e) {
     }
 });
 
-/* --- REMAINING LOGIC (SHARE & HEARTS) --- */
-// ... (Keep your existing Share Button and Heart Factory logic as it was)
+/* --- SHARE & COPY LOGIC (FIXED FOR VERCEL/HTTPS) --- */
+document.getElementById('copyBtn').addEventListener('click', function() {
+    const linkInput = document.getElementById('finalLink');
+    
+    navigator.clipboard.writeText(linkInput.value).then(() => {
+        const originalText = this.innerText;
+        this.innerText = "✅ Copied!";
+        setTimeout(() => this.innerText = originalText, 2000);
+    }).catch(err => {
+        // Fallback for older browsers
+        linkInput.select();
+        document.execCommand('copy');
+        alert("Link copied!");
+    });
+});
+
+document.getElementById('shareBtn').addEventListener('click', async function() {
+    const finalUrl = document.getElementById('finalLink').value;
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: 'Check out my Valentine Card!',
+                text: 'I made a special card for you!',
+                url: finalUrl
+            });
+        } catch (err) {
+            console.log("Share cancelled or failed", err);
+        }
+    } else {
+        // Fallback: Copy to clipboard if Share API is missing
+        navigator.clipboard.writeText(finalUrl);
+        alert("Share menu not supported on this device. Link has been copied to your clipboard!");
+    }
+});
