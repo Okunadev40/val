@@ -111,11 +111,12 @@ async function processCardGeneration(paystackRef) {
 
        // Safer way to handle Emojis and special characters
         // --- REPLACE THE OLD ENCODED DATA LOGIC WITH THIS ---
+// --- COPY THIS EXACTLY ---
 const jsonString = JSON.stringify(cardData);
 const bytes = new TextEncoder().encode(jsonString);
 const binString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
 const encodedData = btoa(binString);
-// ----------------------------------------------------
+// -------------------------
 
 
         const currentPath = window.location.pathname;
