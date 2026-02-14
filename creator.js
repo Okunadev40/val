@@ -109,8 +109,9 @@ async function processCardGeneration(paystackRef) {
             ref: paystackRef 
         };
 
-        const jsonString = JSON.stringify(cardData);
-        const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
+       // Safer way to handle Emojis and special characters
+const jsonString = JSON.stringify(cardData);
+const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
 
         const currentPath = window.location.pathname;
         const directory = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);

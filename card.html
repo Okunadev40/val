@@ -125,46 +125,53 @@
             setTimeout(() => { document.getElementById('reveal-overlay').style.display = 'none'; }, 800);
         }
 
-        function initCard() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const data = urlParams.get('data');
-            
-            if (!data) {
-                document.getElementById('messageDisplay').innerText = "No data found in link!";
-                return;
-            }
+       function initCard() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const data = urlParams.get('data');
+    
+    if (!data) return;
 
-            try {
-                // Decode Base64 safely
-                const decodedData = JSON.parse(decodeURIComponent(escape(atob(data))));
-                
-                // 1. Set Image
-                if (decodedData.img) {
-                    document.getElementById('mainImage').src = decodedData.img;
-                }
-                
-                // 2. Set Message & Font
-                const msgEl = document.getElementById('messageDisplay');
-                msgEl.innerText = decodedData.msg || "Happy Valentine's Day!";
-                msgEl.style.fontFamily = decodedData.fnt || "'Dancing Script', cursive";
-
-                // 3. Adjust font size
-                const len = (decodedData.msg || "").length;
-                if (len > 400) msgEl.style.fontSize = "0.75rem";
-                else if (len > 200) msgEl.style.fontSize = "0.9rem";
-                else msgEl.style.fontSize = "1.1rem";
-
-                // 4. Set Spotify (FIXED SYNTAX HERE)
-                if (decodedData.spot) {
-                    const sw = document.getElementById('spotifyWrapper');
-                    sw.style.display = 'block';
-                    sw.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${decodedData.spot}" width="100%" height="80" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
-                }
-            } catch (e) { 
-                console.error("Decoding error:", e);
-                document.getElementById('messageDisplay').innerText = "Error loading card data.";
-            }
+    try {
+        let decodedString;
+        try {
+            // Primary method: Standard UTF-8 decoding
+            decodedString = decodeURIComponent(escape(atob(data)));
+        } catch (e) {
+            // Fallback: Direct Base64 to UTF-8 (handles modern browser encoding)
+            decodedString = decodeURIComponent(atob(data).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
         }
+
+        const decodedData = JSON.parse(decodedString);
+        
+        // 1. Set Image
+        const imgEl = document.getElementById('mainImage');
+        imgEl.crossOrigin = "anonymous";
+        imgEl.src = decodedData.img;
+        
+        // 2. Set Message & Font
+        const msgEl = document.getElementById('messageDisplay');
+        msgEl.innerText = decodedData.msg;
+        msgEl.style.fontFamily = decodedData.fnt;
+
+        // Dynamic Font Sizing
+        const len = decodedData.msg.length;
+        if (len > 400) msgEl.style.fontSize = "0.75rem";
+        else if (len > 200) msgEl.style.fontSize = "0.9rem";
+        else msgEl.style.fontSize = "1.1rem";
+
+        // 3. Set Spotify
+        if (decodedData.spot) {
+            const sw = document.getElementById('spotifyWrapper');
+            sw.style.display = 'block';
+            sw.innerHTML = `<iframe src="https://open.spotify.com/embed/track/${decodedData.spot}" width="100%" height="80" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>`;
+        }
+    } catch (err) {
+        console.error("Final Decode Error:", err);
+        document.getElementById('messageDisplay').innerText = "Oops! This card link is formatted incorrectly. Please try generating it again. ❤️";
+    }
+}
 
         function downloadCard() {
             const el = document.getElementById('polaroid');
